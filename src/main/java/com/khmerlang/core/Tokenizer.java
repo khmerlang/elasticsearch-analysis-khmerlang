@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Tokenizer {
-    private WordSegmentation wsKhmer;
+    private final String segmentationDictPath;
     private static String dictPath = null;
 
     private static final class Loader {
@@ -29,7 +29,8 @@ public class Tokenizer {
     }
 
     private Tokenizer(String dictPath) {
-        wsKhmer = new WordSegmentation(dictPath);
+        segmentationDictPath = dictPath;
+        WordSegmentation wsKhmer = new WordSegmentation(dictPath);
         if (!wsKhmer.getStatus()) {
             throw new RuntimeException(String.format("Cannot initialize Tokenizer: %s", dictPath));
         }
@@ -46,6 +47,9 @@ public class Tokenizer {
             text = CorrectCharacter.clean(text);
         }
 
+        // One per call: it holds the words being built, and this tokenizer is
+        // shared by every search and indexing thread. The dictionary is shared.
+        WordSegmentation wsKhmer = new WordSegmentation(segmentationDictPath);
         wsKhmer.segmentSentences(text, config.keepPunctuation);
         for(Word word : wsKhmer.wordsList) {
             tokens.add(new Token(word.text, word.term, word.startPos, word.endPos));
